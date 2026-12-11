@@ -52,7 +52,7 @@ public class EndacopiaModule : ModdedModule {
 		Selectable.Children = Selectable.Children.Concat(Cells.SelectMany(row => row.Select(c => c.Selectable))).ToArray();
 		Selectable.UpdateChildrenProperly();
 		UpdateDisplay();
-		OnStageReset();
+		GenerateGrid();
 		ResetButton.OnInteract += () => { OnStageReset(); return false; };
 		SubmitButton.OnInteract += () => { OnSubmit(); return false; };
 	}
@@ -65,16 +65,7 @@ public class EndacopiaModule : ModdedModule {
 
 	private void OnStageReset() {
 		if (Rules == null || Solved) return;
-		Grid = Enumerable.Range(0, GRID_SIZE.x).Select(x => new int[GRID_SIZE.y]).ToArray();
-		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
-			int value = Random.Range(0, StageIndex + 2) == 0 ? -1 : Random.Range(0, VALUES + 1);
-			Grid[x][y] = value;
-			UpdateCell(Cells[x][y], value);
-		}
-		Log("Stage #{0} grid:", StageIndex + 1);
-		for (int y = GRID_SIZE.y - 1; y >= 0; y--) {
-			Log(Enumerable.Range(0, GRID_SIZE.x).Select(x => Grid[x][y]).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
-		}
+		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) UpdateCell(Cells[x][y], Grid[x][y]);
 	}
 
 	private void OnSubmit() {
@@ -123,8 +114,58 @@ public class EndacopiaModule : ModdedModule {
 			RuleDisplay.text = "*| SOLVED ";
 		} else {
 			UpdateDisplay();
-			OnStageReset();
+			GenerateGrid();
 		}
+	}
+
+	private void GenerateGrid() {
+		List<int> ignoredValuesList = new List<int>();
+		for (int stage = 0; stage <= StageIndex; stage++) {
+			switch (Rules[stage][0]) {
+				case 0: ignoredValuesList.Add(Rules[stage][1]); break;
+				case 1: ignoredValuesList.AddRange(Rules[stage].Skip(1).Take(3)); break;
+			}
+		}
+		int[] ignoredValues = ignoredValuesList.ToArray();
+		int minCells = 0;
+		Grid = null;
+		int cellsCount = 0;
+		for (int it = 400; it >= 0; it--) {
+			if (it == 0) throw new Exception("GRID_GEN_FAILED: iterations overflow");
+			if (Grid == null) {
+				Grid = Enumerable.Range(0, GRID_SIZE.x).Select(x => new int[GRID_SIZE.y]).ToArray();
+				for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
+					int value = Random.Range(0, StageIndex + 2) == 0 ? -1 : RandValue(includeEmpty: true);
+					Grid[x][y] = value;
+				}
+				cellsCount = Grid.Sum(row => row.Count(v => v >= 0));
+				int cellsToAdd = minCells - cellsCount;
+				if (cellsToAdd > 0) {
+					List<Vector2Int> blocksPositions = new List<Vector2Int>();
+					for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) if (Grid[x][y] < 0) blocksPositions.Add(new Vector2Int(x, y));
+					if (blocksPositions.Count < cellsToAdd) throw new Exception("GRID_GEN_FAILED: minCells gt total cells");
+					foreach (Vector2Int pos in blocksPositions.Shuffle().Take(cellsToAdd).ToArray()) Grid[pos.x][pos.y] = RandValue();
+					cellsCount += cellsToAdd;
+				}
+			}
+			List<Vector2Int> transformedPositions;
+			if (IsSolvable(Grid, out transformedPositions)) {
+				LogLower("Generated in {0} iterations", 400 - it + 1);
+				break;
+			}
+			if (transformedPositions.Count > 0) {
+				Vector2Int rnd = transformedPositions.PickRandom();
+				Grid[rnd.x][rnd.y] = RandValue(ignoredValues, true);
+			} else {
+				minCells = cellsCount + 1;
+				Grid = null;
+			}
+		}
+		Log("Stage #{0} grid:", StageIndex + 1);
+		for (int y = GRID_SIZE.y - 1; y >= 0; y--) {
+			Log(Enumerable.Range(0, GRID_SIZE.x).Select(x => Grid[x][y]).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
+		}
+		OnStageReset();
 	}
 
 	private void UpdateCell(CellComponent cell, int newValue) {
@@ -194,10 +235,52 @@ public class EndacopiaModule : ModdedModule {
 		}
 	}
 
+	private bool IsSolvable(int[][] grid, out List<Vector2Int> transformedPositions) {
+		int[][] validationGrid = Enumerable.Range(0, GRID_SIZE.x).Select(x => Enumerable.Range(0, GRID_SIZE.y).Select(y => grid[x][y] < 0 ? -1 : 0).ToArray()).ToArray();
+		for (int stage = 0; stage <= StageIndex; stage++) {
+			switch (Rules[stage][0]) {
+				case 0: ApplyTransformation(Rules[stage][1], Rules[stage][2], validationGrid, grid); break;
+				case 1:
+					ApplyTransformation(Rules[stage][1], Rules[stage][2], validationGrid, grid, swap: true);
+					ApplyTransformation(Rules[stage][3], Rules[stage][4], validationGrid, grid);
+					break;
+			}
+		}
+		transformedPositions = new List<Vector2Int>();
+		int freePositionsCount = 0;
+		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
+			if (validationGrid[x][y] > 0) transformedPositions.Add(new Vector2Int(x, y));
+			else if (validationGrid[x][y] == 0) freePositionsCount += 1;
+		}
+		for (int stage = 0; stage <= StageIndex; stage++) {
+			switch (Rules[stage][0]) {
+				case 2: {
+						int count = validationGrid.Sum(row => row.Count(v => v == Rules[stage][1]));
+						int diff = Rules[stage][2] - count;
+						if (diff < 0) return false;
+						if (diff > freePositionsCount) return false;
+						freePositionsCount -= diff;
+						break;
+					}
+				case 3: {
+						int countA = validationGrid.Sum(row => row.Count(v => v == Rules[stage][1]));
+						int countB = validationGrid.Sum(row => row.Count(v => v == Rules[stage][2]));
+						int countC = validationGrid.Sum(row => row.Count(v => v == Rules[stage][3]));
+						int diff = Mathf.Abs(countA + countB - countC);
+						if (diff > freePositionsCount) return false;
+						freePositionsCount -= diff;
+						break;
+					}
+				default: break;
+			}
+		}
+		return true;
+	}
+
 	private int RandValue() { return RandValue(new int[0]); }
 	private int RandValue(int ignore) { return RandValue(new int[] { ignore }); }
-	private int RandValue(int[] ignore) {
-		if (ignore == null) return Random.Range(0, VALUES) + 1;
+	private int RandValue(int[] ignore = null, bool includeEmpty = false) {
+		if (ignore == null) return includeEmpty ? Random.Range(0, VALUES + 1) : Random.Range(0, VALUES) + 1;
 		if (ignore.Length > 1) {
 			// ensure list is unique and sorted
 			ignore = new HashSet<int>(ignore).ToArray();
@@ -206,7 +289,10 @@ public class EndacopiaModule : ModdedModule {
 		// we can also check that `ignore` is [1-VALUES], but whatever...
 		// also if ignore is ALL values in [1-VALUES] function returns `VALUES+1`, but idc
 		// since this function is private and all usages don't invalidates these two checks
-		int res = Random.Range(0, VALUES - ignore.Length) + 1;
+		int variants = VALUES - ignore.Length;
+		if (includeEmpty) variants += 1;
+		int res = Random.Range(0, variants);
+		if (!includeEmpty) res += 1;
 		foreach (int v in ignore) if (res >= v) res += 1;
 		return res;
 	}
