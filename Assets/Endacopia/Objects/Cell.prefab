@@ -300,5 +300,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   BackgroundRenderer: {fileID: 23349514509658902}
+  Highlightable: {fileID: 114344680536747010}
   TextMesh: {fileID: 102727216649790234}
   Selectable: {fileID: 114535281863763096}
+  Value: 0

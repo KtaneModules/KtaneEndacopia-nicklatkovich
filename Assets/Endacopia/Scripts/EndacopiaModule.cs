@@ -120,6 +120,7 @@ public class EndacopiaModule : ModdedModule {
 		if (StageIndex == 4) {
 			Solve();
 			Solved = true;
+			RuleDisplay.text = "*| SOLVED ";
 		} else {
 			UpdateDisplay();
 			OnStageReset();

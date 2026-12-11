@@ -1022,7 +1022,7 @@ TextMesh:
   m_PrefabParentObject: {fileID: 0}
   m_PrefabInternal: {fileID: 100100000}
   m_GameObject: {fileID: 1399281597781794}
-  m_Text: 1|#!+#$=#%
+  m_Text: '0|        '
   m_OffsetZ: 0
   m_CharacterSize: 1
   m_LineSpacing: 1
