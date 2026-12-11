@@ -148,7 +148,8 @@ public class EndacopiaModule : ModdedModule {
 			default: throw new NotImplementedException();
 		}
 		Log("Stage #{0} rule: {1}", StageIndex + 1, currentRule);
-		currentRule = currentRule.PadRight(8, ' ');
+		int margin = (8 - currentRule.Length) / 2;
+		currentRule = currentRule.PadLeft(currentRule.Length + margin, ' ').PadRight(8, ' ');
 		RuleDisplay.text = string.Format("{0}|{1}", StageIndex + 1, currentRule);
 	}
 
