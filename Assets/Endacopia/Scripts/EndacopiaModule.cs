@@ -111,7 +111,7 @@ public class EndacopiaModule : ModdedModule {
 		if (StageIndex == 4) {
 			Solve();
 			Solved = true;
-			RuleDisplay.text = "*| SOLVED ";
+			RuleDisplay.text = "SOLVED";
 		} else {
 			UpdateDisplay();
 			GenerateGrid();
@@ -189,9 +189,9 @@ public class EndacopiaModule : ModdedModule {
 			default: throw new NotImplementedException();
 		}
 		Log("Stage #{0} rule: {1}", StageIndex + 1, currentRule);
-		int margin = (8 - currentRule.Length) / 2;
-		currentRule = currentRule.PadLeft(currentRule.Length + margin, ' ').PadRight(8, ' ');
-		RuleDisplay.text = string.Format("{0}|{1}", StageIndex + 1, currentRule);
+		// int margin = (8 - currentRule.Length) / 2;
+		// currentRule = currentRule.PadLeft(currentRule.Length + margin, ' ').PadRight(8, ' ');
+		RuleDisplay.text = string.Format("{0}:{1}", StageIndex + 1, currentRule);
 	}
 
 	private void GenerateRules() {
@@ -247,28 +247,43 @@ public class EndacopiaModule : ModdedModule {
 			}
 		}
 		transformedPositions = new List<Vector2Int>();
-		int freePositionsCount = 0;
+		Queue<Vector2Int> freePositions = new Queue<Vector2Int>();
 		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
 			if (validationGrid[x][y] > 0) transformedPositions.Add(new Vector2Int(x, y));
-			else if (validationGrid[x][y] == 0) freePositionsCount += 1;
+			else if (validationGrid[x][y] == 0) freePositions.Enqueue(new Vector2Int(x, y));
 		}
+		int strictCountValue = -1;
 		for (int stage = 0; stage <= StageIndex; stage++) {
 			switch (Rules[stage][0]) {
 				case 2: {
 						int count = validationGrid.Sum(row => row.Count(v => v == Rules[stage][1]));
 						int diff = Rules[stage][2] - count;
 						if (diff < 0) return false;
-						if (diff > freePositionsCount) return false;
-						freePositionsCount -= diff;
+						if (diff > freePositions.Count) return false;
+						for (int i = 0; i < diff; i++) {
+							Vector2Int pos = freePositions.Dequeue();
+							validationGrid[pos.x][pos.y] = Rules[stage][1];
+						}
+						strictCountValue = Rules[stage][1];
 						break;
 					}
 				case 3: {
 						int countA = validationGrid.Sum(row => row.Count(v => v == Rules[stage][1]));
 						int countB = validationGrid.Sum(row => row.Count(v => v == Rules[stage][2]));
 						int countC = validationGrid.Sum(row => row.Count(v => v == Rules[stage][3]));
-						int diff = Mathf.Abs(countA + countB - countC);
-						if (diff > freePositionsCount) return false;
-						freePositionsCount -= diff;
+						int leftSum = countA + countB;
+						int diff = leftSum - countC;
+						int diffAbs = Mathf.Abs(diff);
+						if (diffAbs > freePositions.Count) return false;
+						if (diff < 0) {
+							if (Rules[stage][1] == Rules[stage][2] && Rules[stage][1] == strictCountValue) return false;
+						} else if (diff > 0) {
+							if (Rules[stage][3] == strictCountValue) return false;
+						}
+						for (int i = 0; i < diffAbs; i++) {
+							Vector2Int pos = freePositions.Dequeue();
+							validationGrid[pos.x][pos.y] = diff < 0 ? Rules[stage][1] : Rules[stage][3];
+						}
 						break;
 					}
 				default: break;
