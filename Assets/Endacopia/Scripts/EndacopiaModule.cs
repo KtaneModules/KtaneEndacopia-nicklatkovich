@@ -1,10 +1,18 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using wawa.Modules;
 
+using Random = UnityEngine.Random;
+
 public class EndacopiaModule : ModdedModule {
-	public static readonly Vector2 GRID_SIZE = new Vector2(6, 3);
+	// each stage has unique rule type, so add new types when increasing STAGES or allow duplicates
+	public const int STAGES = 4;
+	public const int VALUES = 5;
+	public const string VALUE_CHARS = " !^%$*";
+
+	public static readonly Vector2Int GRID_SIZE = new Vector2Int(6, 3);
 	public static readonly Vector2 CELLS_OFFSET = new Vector2(17, 21);
 
 	// prefabs
@@ -17,34 +25,105 @@ public class EndacopiaModule : ModdedModule {
 	public Transform GridTransform;
 	public KMSelectable ResetButton;
 	public KMSelectable SubmitButton;
+	public TextMesh RuleDisplay;
 
 	// properties
-	private readonly List<CellComponent> Cells = new List<CellComponent>();
+	private readonly CellComponent[][] Cells = Enumerable.Range(0, GRID_SIZE.x).Select(_ => new CellComponent[GRID_SIZE.y]).ToArray();
+	private bool Solved = false;
+	private int StageIndex = 0;
+	private int[][] Rules = null;
+	private int[][] Grid;
 
 	protected override void OnActivate() {
 		base.OnActivate();
+		GenerateRules();
 		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
 			CellComponent cell = Instantiate(CellPrefab);
 			cell.gameObject.SetActive(true);
 			cell.transform.parent = GridTransform;
 			cell.transform.localScale = Vector3.one;
 			cell.transform.localRotation = Quaternion.identity;
-			Vector2 position = new Vector2(x + .5f, y + .5f) - GRID_SIZE * .5f;
+			Vector2 position = new Vector2(x + .5f, y + .5f) - new Vector2(GRID_SIZE.x, GRID_SIZE.y) * .5f;
 			cell.transform.localPosition = new Vector3(position.x * CELLS_OFFSET.x, 0, position.y * CELLS_OFFSET.y);
 			cell.Selectable.Parent = Selectable;
 			cell.Selectable.OnInteract += () => { OnCellPressed(cell); return false; };
-			Cells.Add(cell);
+			Cells[x][y] = cell;
 		}
-		Selectable.Children = Selectable.Children.Concat(Cells.Select(c => c.Selectable)).ToArray();
+		Selectable.Children = Selectable.Children.Concat(Cells.SelectMany(row => row.Select(c => c.Selectable))).ToArray();
 		Selectable.UpdateChildrenProperly();
+		UpdateDisplay();
 		OnStageReset();
 		ResetButton.OnInteract += () => { OnStageReset(); return false; };
 		SubmitButton.OnInteract += () => { OnSubmit(); return false; };
 	}
 
 	private void OnCellPressed(CellComponent cell) {
+		if (Rules == null || Solved) return;
 		if (cell.Value < 0) return;
 		UpdateCell(cell, (cell.Value + 1) % 6);
+	}
+
+	private void OnStageReset() {
+		if (Rules == null || Solved) return;
+		Grid = Enumerable.Range(0, GRID_SIZE.x).Select(x => new int[GRID_SIZE.y]).ToArray();
+		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
+			int value = Random.Range(0, StageIndex + 2) == 0 ? -1 : Random.Range(0, VALUES + 1);
+			Grid[x][y] = value;
+			UpdateCell(Cells[x][y], value);
+		}
+		Log("Stage #{0} grid:", StageIndex + 1);
+		for (int y = GRID_SIZE.y - 1; y >= 0; y--) {
+			Log(Enumerable.Range(0, GRID_SIZE.x).Select(x => Grid[x][y]).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
+		}
+	}
+
+	private void OnSubmit() {
+		if (Rules == null || Solved) return;
+		int[][] validationGrid = Enumerable.Range(0, GRID_SIZE.x).Select(x => Enumerable.Range(0, GRID_SIZE.y).Select(y => Grid[x][y] < 0 ? -1 : 0).ToArray()).ToArray();
+		for (int stage = 0; stage <= StageIndex; stage++) {
+			switch (Rules[stage][0]) {
+				case 0: ApplyTransformation(Rules[stage][1], Rules[stage][2], validationGrid, Grid); break;
+				case 1:
+					ApplyTransformation(Rules[stage][1], Rules[stage][2], validationGrid, Grid, swap: true);
+					ApplyTransformation(Rules[stage][3], Rules[stage][4], validationGrid, Grid);
+					break;
+				case 2:
+					int count = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][1]);
+					if (count != Rules[stage][2]) {
+						Log("Expected to have {0} `{1}`, but `{2}` found", Rules[stage][2], VALUE_CHARS[Rules[stage][1]], count);
+						Strike();
+						return;
+					}
+					break;
+				case 3:
+					int countA = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][1]);
+					int countB = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][2]);
+					int countC = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][3]);
+					if (countA + countB != countC) {
+						object[] args = Rules[stage].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray();
+						Log("Expected to #{0}+#{1}=#{2}, but {3}+{4}={5} is submitted", args.Concat(new object[] { countA, countB, countC }).ToArray());
+						Strike();
+						return;
+					}
+					break;
+				default: throw new NotImplementedException();
+			}
+		}
+		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
+			if (validationGrid[x][y] != 0 && validationGrid[x][y] != Cells[x][y].Value) {
+				Log("Expecting {0} to be `{1}`, but `{2}` is submitted", CoordToString(x, y), VALUE_CHARS[validationGrid[x][y]], VALUE_CHARS[Cells[x][y].Value]);
+				Strike();
+				return;
+			}
+		}
+		StageIndex += 1;
+		if (StageIndex == 4) {
+			Solve();
+			Solved = true;
+		} else {
+			UpdateDisplay();
+			OnStageReset();
+		}
 	}
 
 	private void UpdateCell(CellComponent cell, int newValue) {
@@ -54,18 +133,88 @@ public class EndacopiaModule : ModdedModule {
 			cell.Text = "";
 		} else {
 			cell.Active = true;
-			cell.Text = " !$%^*"[newValue].ToString();
+			cell.Text = VALUE_CHARS[newValue].ToString();
 		}
 	}
 
-	private void OnStageReset() {
-		foreach (CellComponent cell in Cells) {
-			int value = Random.Range(0, 2) == 0 ? -1 : Random.Range(0, 6);
-			UpdateCell(cell, value);
+	private void UpdateDisplay() {
+		string currentRule;
+		switch (Rules[StageIndex][0]) {
+			case 0: currentRule = string.Format("{0}>{1}", VALUE_CHARS[Rules[StageIndex][1]], VALUE_CHARS[Rules[StageIndex][2]]); break;
+			case 1: currentRule = string.Format("{0}<>{1}|{2}>{3}", Rules[StageIndex].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray()); break;
+			case 2: currentRule = string.Format("{0}{1}", VALUE_CHARS[Rules[StageIndex][1]], Rules[StageIndex][2]); break;
+			case 3: currentRule = string.Format("#{0}+#{1}=#{2}", Rules[StageIndex].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray()); break;
+			default: throw new NotImplementedException();
+		}
+		Log("Stage #{0} rule: {1}", StageIndex + 1, currentRule);
+		currentRule = currentRule.PadRight(8, ' ');
+		RuleDisplay.text = string.Format("{0}|{1}", StageIndex + 1, currentRule);
+	}
+
+	private void GenerateRules() {
+		Rules = new int[STAGES][];
+		int[] simpleTransformation;
+		{
+			int a = RandValue();
+			int b = RandValue(ignore: a);
+			simpleTransformation = new int[] { 0, a, b };
+		}
+		int[] doubleTransformation;
+		{
+			int ignore = simpleTransformation[1];
+			int a = RandValue(ignore);
+			int b = RandValue(ignore: new int[] { ignore, a });
+			int c = RandValue(ignore);
+			int d = RandValue(ignore: new int[] { ignore, c });
+			doubleTransformation = new int[] { 1, a, b, c, d };
+		}
+		int[] countReq = new int[] { 2, RandValue(ignore: new int[] { simpleTransformation[1], doubleTransformation[3] }), Random.Range(1, 7) };
+		int[] equation;
+		{
+			int[] ignores = new int[] { simpleTransformation[1], doubleTransformation[3] };
+			int a = RandValue(ignores);
+			int b = RandValue(ignores);
+			// usually `c` is a single remaining value (5(VALUES) - (2(ignores.length) + 2(a,b)) == 1)
+			// but RandValue is used since `a` can be equal to `b`, in this case `c` can be one of remaining two values
+			int c = RandValue(ignores.Concat(new int[] { a, b }).ToArray());
+			equation = new int[] { 3, a, b, c };
+		}
+		int transformationsCount = 0;
+		int equationsCount = 0;
+		for (int stageIndex = 0; stageIndex < STAGES; stageIndex++) {
+			if (transformationsCount < 2 && (equationsCount == 2 || Random.Range(0, 2) == 0)) {
+				Rules[stageIndex] = transformationsCount == 0 ? simpleTransformation : doubleTransformation;
+				transformationsCount += 1;
+			} else if (equationsCount < 2) {
+				Rules[stageIndex] = equationsCount == 0 ? countReq : equation;
+				equationsCount += 1;
+			} else throw new NotImplementedException();
 		}
 	}
 
-	private void OnSubmit() {
-		Solve();
+	private int RandValue() { return RandValue(new int[0]); }
+	private int RandValue(int ignore) { return RandValue(new int[] { ignore }); }
+	private int RandValue(int[] ignore) {
+		if (ignore == null) return Random.Range(0, VALUES) + 1;
+		if (ignore.Length > 1) {
+			// ensure list is unique and sorted
+			ignore = new HashSet<int>(ignore).ToArray();
+			Array.Sort(ignore);
+		}
+		// we can also check that `ignore` is [1-VALUES], but whatever...
+		// also if ignore is ALL values in [1-VALUES] function returns `VALUES+1`, but idc
+		// since this function is private and all usages don't invalidates these two checks
+		int res = Random.Range(0, VALUES - ignore.Length) + 1;
+		foreach (int v in ignore) if (res >= v) res += 1;
+		return res;
 	}
+
+	private void ApplyTransformation(int from, int to, int[][] validationGrid, int[][] sourceGrid, bool swap = false) {
+		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
+			if (validationGrid[x][y] == from || (validationGrid[x][y] == 0 && sourceGrid[x][y] == from)) validationGrid[x][y] = to;
+			else if (swap && (validationGrid[x][y] == to || (validationGrid[x][y] == 0 && sourceGrid[x][y] == to))) validationGrid[x][y] = from;
+		}
+	}
+
+	private string CoordToString(int x, int y) { return ((char)('A' + x)).ToString() + (GRID_SIZE.y - y).ToString(); }
 }
