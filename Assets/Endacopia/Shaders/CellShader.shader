@@ -1,6 +1,8 @@
 ﻿Shader "Endacopia/CellShader" {
 	Properties {
 		_MainTex ("Texture", 2D) = "white" {}
+		_MainTexRegion ("Texture Region", Vector) = (0, 0, 1, 1)
+		_MainTexTint ("Texture Tint", Color) = (0.012, 0.996, 0.047)
 		_BackgroundColor ("Background Color", Color) = (0.012, 0.0314, 0.008)
 		_Width ("Width", int) = 32
 		_Height ("Height", int) = 32
@@ -29,6 +31,8 @@
 			};
 
 			sampler2D _MainTex;
+			float4 _MainTexRegion;
+			fixed4 _MainTexTint;
 			fixed4 _BackgroundColor;
 			fixed4 _BorderInnerColor;
 			fixed4 _BorderOuterColor;
@@ -49,7 +53,9 @@
 				if (pos.x < 1 || pos.x >= _Width - 1 || pos.y < 1 || pos.y >= _Height - 1) return _BorderOuterColor;
 				if (pos.x < 2 || pos.x >= _Width - 2 || pos.y < 2 || pos.y >= _Height - 2) return _BorderInnerColor;
 				if (pos.x < 3 || pos.x >= _Width - 3 || pos.y < 3 || pos.y >= _Height - 3) return _BorderOuterColor;
-				// fixed4 col = tex2D(_MainTex, i.uv);
+				float2 uv = (i.uv - float2(0.5, 0.5)) / float2(_Width - 6, _Height - 6) * float2(_Width, _Height) + float2(0.5, 0.5);
+				fixed4 tex = tex2D(_MainTex, uv * float2(_MainTexRegion.z, _MainTexRegion.w) + float2(_MainTexRegion.x, _MainTexRegion.y)) * _MainTexTint;
+				col = lerp(col, tex, tex.a);
 				return col;
 			}
 			ENDCG
