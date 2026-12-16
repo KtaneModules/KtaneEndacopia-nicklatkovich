@@ -1,22 +1,29 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
+﻿using UnityEngine;
 
 public class CellComponent : MonoBehaviour {
-	public Renderer BackgroundRenderer;
+	private const float TEXTURE_OFFSET_Y = 4f / 5f;
+	private static readonly Color32 BACKGROUND_COLOR = new Color32(0, 46, 1, 255);
+
+	public Renderer Renderer;
 	public KMHighlightable Highlightable;
-	public TextMesh TextMesh;
 	public KMSelectable Selectable;
 
-	public int Value;
+	public bool Active { get { return _active; } set { UpdateActivity(value); } } private bool _active;
+	public int Value { get { return _value; } set { UpdateValue(value); } } private int _value;
 
-	public bool Active { set { UpdateActivity(value); } get { return _active; } } private bool _active;
-	public string Text { set { TextMesh.text = (_text = value).ToString(); } get { return _text; } } private string _text;
+	protected void Start() {
+		Selectable.OnHighlight += () => { Renderer.material.SetColor("_BorderColor", Color.red); };
+		Selectable.OnHighlightEnded += () => { Renderer.material.SetColor("_BorderColor", BACKGROUND_COLOR); };
+	}
 
 	private void UpdateActivity(bool newValue) {
 		_active = newValue;
-		BackgroundRenderer.gameObject.SetActive(_active);
+		Renderer.gameObject.SetActive(_active);
 		Highlightable.gameObject.SetActive(_active);
+	}
+
+	private void UpdateValue(int newValue) {
+		_value = newValue;
+		Renderer.material.SetTextureOffset("_MainTex", new Vector2(_value / 7f, TEXTURE_OFFSET_Y));
 	}
 }

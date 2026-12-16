@@ -24,8 +24,8 @@ public class EndacopiaModule : ModdedModule {
 
 	// children
 	public Transform GridTransform;
-	public KMSelectable ResetButton;
-	public KMSelectable SubmitButton;
+	public ButtonComponent ResetButton;
+	public ButtonComponent SubmitButton;
 	public TextMesh RuleDisplay;
 
 	// properties
@@ -35,6 +35,24 @@ public class EndacopiaModule : ModdedModule {
 	private float ResetButtonHeldAt = -1;
 	private int[][] Rules = null;
 	private int[][] Grid;
+
+	protected void Start() {
+		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
+			CellComponent cell = Instantiate(CellPrefab);
+			cell.gameObject.SetActive(true);
+			cell.transform.parent = GridTransform;
+			cell.transform.localScale = Vector3.one;
+			cell.transform.localRotation = Quaternion.identity;
+			Vector2 position = new Vector2(x + .5f, y + .5f) - new Vector2(GRID_SIZE.x, GRID_SIZE.y) * .5f;
+			cell.transform.localPosition = new Vector3(position.x * CELLS_OFFSET.x, 0, position.y * CELLS_OFFSET.y);
+			cell.Selectable.Parent = Selectable;
+			cell.Selectable.OnInteract += () => { OnCellPressed(cell); return false; };
+			cell.Active = false;
+			Cells[x][y] = cell;
+		}
+		Selectable.Children = Selectable.Children.Concat(Cells.SelectMany(row => row.Select(c => c.Selectable))).ToArray();
+		Selectable.UpdateChildrenProperly();
+	}
 
 	protected void Update() {
 		if (ResetButtonHeldAt >= 0) {
@@ -57,25 +75,11 @@ public class EndacopiaModule : ModdedModule {
 	protected override void OnActivate() {
 		base.OnActivate();
 		GenerateRules();
-		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
-			CellComponent cell = Instantiate(CellPrefab);
-			cell.gameObject.SetActive(true);
-			cell.transform.parent = GridTransform;
-			cell.transform.localScale = Vector3.one;
-			cell.transform.localRotation = Quaternion.identity;
-			Vector2 position = new Vector2(x + .5f, y + .5f) - new Vector2(GRID_SIZE.x, GRID_SIZE.y) * .5f;
-			cell.transform.localPosition = new Vector3(position.x * CELLS_OFFSET.x, 0, position.y * CELLS_OFFSET.y);
-			cell.Selectable.Parent = Selectable;
-			cell.Selectable.OnInteract += () => { OnCellPressed(cell); return false; };
-			Cells[x][y] = cell;
-		}
-		Selectable.Children = Selectable.Children.Concat(Cells.SelectMany(row => row.Select(c => c.Selectable))).ToArray();
-		Selectable.UpdateChildrenProperly();
 		UpdateDisplay();
 		GenerateGrid();
-		ResetButton.OnInteract += () => { OnResetButtonPressed(); return false; };
-		ResetButton.OnInteractEnded += () => OnResetButtonReleased();
-		SubmitButton.OnInteract += () => { OnSubmit(); return false; };
+		ResetButton.Selectable.OnInteract += () => { OnResetButtonPressed(); return false; };
+		ResetButton.Selectable.OnInteractEnded += () => OnResetButtonReleased();
+		SubmitButton.Selectable.OnInteract += () => { OnSubmit(); return false; };
 	}
 
 	private void OnCellPressed(CellComponent cell) {
@@ -200,14 +204,8 @@ public class EndacopiaModule : ModdedModule {
 	}
 
 	private void UpdateCell(CellComponent cell, int newValue) {
+		cell.Active = newValue >= 0;
 		cell.Value = newValue;
-		if (newValue < 0) {
-			cell.Active = false;
-			cell.Text = "";
-		} else {
-			cell.Active = true;
-			cell.Text = VALUE_CHARS[newValue].ToString();
-		}
 	}
 
 	private void UpdateDisplay() {

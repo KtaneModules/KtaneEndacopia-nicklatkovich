@@ -1,13 +1,11 @@
-﻿Shader "Endacopia/CellShader" {
+﻿Shader "Endacopia/Cell" {
 	Properties {
 		_MainTex ("Texture", 2D) = "white" {}
-		_MainTexRegion ("Texture Region", Vector) = (0, 0, 1, 1)
 		_MainTexTint ("Texture Tint", Color) = (0.012, 0.996, 0.047)
 		_BackgroundColor ("Background Color", Color) = (0.012, 0.0314, 0.008)
-		_Width ("Width", int) = 32
-		_Height ("Height", int) = 32
-		_BorderInnerColor ("Border Inner Color", Color) = (0.012, 0.996, 0.047)
-		_BorderOuterColor ("Border Outer Color", Color) = (0, 0.357, 0.02)
+		_BorderColor ("Border Color", Color) = (1, 0, 0, 1)
+		_BorderWidthX ("Border Width X", float) = 0.0625
+		_BorderWidthY ("Border Width Y", float) = 0.05
 	}
 	SubShader {
 		Tags { "RenderType"="Opaque" }
@@ -27,6 +25,7 @@
 
 			struct v2f {
 				float2 uv : TEXCOORD0;
+				float2 ouv : TEXCOORD1;
 				float4 vertex : SV_POSITION;
 			};
 
@@ -34,27 +33,24 @@
 			float4 _MainTexRegion;
 			fixed4 _MainTexTint;
 			fixed4 _BackgroundColor;
-			fixed4 _BorderInnerColor;
-			fixed4 _BorderOuterColor;
-			uint _Width;
-			uint _Height;
+			fixed4 _BorderColor;
+			float _BorderWidthX;
+			float _BorderWidthY;
+
 			float4 _MainTex_ST;
 			
 			v2f vert (appdata v) {
 				v2f o;
 				o.vertex = UnityObjectToClipPos(v.vertex);
 				o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+				o.ouv = v.uv;
 				return o;
 			}
 			
 			fixed4 frag (v2f i) : SV_Target {
 				fixed4 col = _BackgroundColor;
-				int2 pos = i.uv * fixed2(_Width, _Height);
-				if (pos.x < 1 || pos.x >= _Width - 1 || pos.y < 1 || pos.y >= _Height - 1) return _BorderOuterColor;
-				if (pos.x < 2 || pos.x >= _Width - 2 || pos.y < 2 || pos.y >= _Height - 2) return _BorderInnerColor;
-				if (pos.x < 3 || pos.x >= _Width - 3 || pos.y < 3 || pos.y >= _Height - 3) return _BorderOuterColor;
-				float2 uv = (i.uv - float2(0.5, 0.5)) / float2(_Width - 6, _Height - 6) * float2(_Width, _Height) + float2(0.5, 0.5);
-				fixed4 tex = tex2D(_MainTex, uv * float2(_MainTexRegion.z, _MainTexRegion.w) + float2(_MainTexRegion.x, _MainTexRegion.y)) * _MainTexTint;
+				if (i.ouv.x < _BorderWidthX || 1.0 - i.ouv.x < _BorderWidthX || i.ouv.y < _BorderWidthY || 1.0 - i.ouv.y < _BorderWidthY) col = _BorderColor;
+				fixed4 tex = tex2D(_MainTex, i.uv) * _MainTexTint;
 				col = lerp(col, tex, tex.a);
 				return col;
 			}
