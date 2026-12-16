@@ -246,9 +246,11 @@ public class EndacopiaModule : ModdedModule {
 			int[] ignores = new int[] { simpleTransformation[1], doubleTransformation[3] };
 			int a = RandValue(ignores);
 			int b = RandValue(ignores);
-			// usually `c` is a single remaining value (5(VALUES) - (2(ignores.length) + 2(a,b)) == 1)
-			// but RandValue is used since `a` can be equal to `b`, in this case `c` can be one of remaining two values
-			int c = RandValue(ignores.Concat(new int[] { a, b }).ToArray());
+			int c;
+			// if `c=2*x`, then `c` can't be the same symbol used in "count condition" if it is odd
+			if (a == b) c = RandValue(ignores.Concat(countReq[2] % 2 == 0 ? new int[] { a } : new int[] { a, countReq[1] }).ToArray());
+			// otherwise use the single last symbol that was unused in transformation as a source and is not in left side of the equation
+			else c = RandValue(ignores.Concat(new int[] { a, b }).ToArray());
 			equation = new int[] { 3, a, b, c };
 		}
 		int transformationsCount = 0;
