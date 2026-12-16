@@ -10,6 +10,7 @@ public class EndacopiaModule : ModdedModule {
 	// each stage has unique rule type, so add new types when increasing STAGES or allow duplicates
 	public const int STAGES = 4;
 	public const int VALUES = 5;
+	public const float FULL_RESET_TIME = 2f; // 2 seconds
 	public const string VALUE_CHARS = " !^%$*";
 
 	public static readonly Vector2Int GRID_SIZE = new Vector2Int(6, 3);
@@ -31,8 +32,27 @@ public class EndacopiaModule : ModdedModule {
 	private readonly CellComponent[][] Cells = Enumerable.Range(0, GRID_SIZE.x).Select(_ => new CellComponent[GRID_SIZE.y]).ToArray();
 	private bool Solved = false;
 	private int StageIndex = 0;
+	private float ResetButtonHeldAt = -1;
 	private int[][] Rules = null;
 	private int[][] Grid;
+
+	protected void Update() {
+		if (ResetButtonHeldAt >= 0) {
+			float heldTime = Time.time - ResetButtonHeldAt;
+			float resetProgress = heldTime / FULL_RESET_TIME;
+			if (resetProgress >= 1) {
+				OnResetButtonReleased();
+				StageIndex = 0;
+				Log("Full Reset");
+				GenerateRules();
+				UpdateDisplay();
+				GenerateGrid();
+			} else {
+				int rotations = Mathf.FloorToInt(resetProgress * 4f);
+				ResetButton.transform.localRotation = Quaternion.Euler(0, -rotations * 90f, 0);
+			}
+		}
+	}
 
 	protected override void OnActivate() {
 		base.OnActivate();
@@ -53,7 +73,8 @@ public class EndacopiaModule : ModdedModule {
 		Selectable.UpdateChildrenProperly();
 		UpdateDisplay();
 		GenerateGrid();
-		ResetButton.OnInteract += () => { OnStageReset(); return false; };
+		ResetButton.OnInteract += () => { OnResetButtonPressed(); return false; };
+		ResetButton.OnInteractEnded += () => OnResetButtonReleased();
 		SubmitButton.OnInteract += () => { OnSubmit(); return false; };
 	}
 
@@ -63,9 +84,15 @@ public class EndacopiaModule : ModdedModule {
 		UpdateCell(cell, (cell.Value + 1) % 6);
 	}
 
-	private void OnStageReset() {
+	private void OnResetButtonPressed() {
 		if (Rules == null || Solved) return;
-		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) UpdateCell(Cells[x][y], Grid[x][y]);
+		ResetButtonHeldAt = Time.time;
+		ResetStage();
+	}
+
+	private void OnResetButtonReleased() {
+		ResetButton.transform.localRotation = Quaternion.identity;
+		ResetButtonHeldAt = -1;
 	}
 
 	private void OnSubmit() {
@@ -118,6 +145,10 @@ public class EndacopiaModule : ModdedModule {
 		}
 	}
 
+	private void ResetStage() {
+		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) UpdateCell(Cells[x][y], Grid[x][y]);
+	}
+
 	private void GenerateGrid() {
 		List<int> ignoredValuesList = new List<int>();
 		for (int stage = 0; stage <= StageIndex; stage++) {
@@ -165,7 +196,7 @@ public class EndacopiaModule : ModdedModule {
 		for (int y = GRID_SIZE.y - 1; y >= 0; y--) {
 			Log(Enumerable.Range(0, GRID_SIZE.x).Select(x => Grid[x][y]).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
 		}
-		OnStageReset();
+		ResetStage();
 	}
 
 	private void UpdateCell(CellComponent cell, int newValue) {
