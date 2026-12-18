@@ -26,7 +26,8 @@ public class EndacopiaModule : ModdedModule {
 	public Transform GridTransform;
 	public ButtonComponent ResetButton;
 	public ButtonComponent SubmitButton;
-	public TextMesh RuleDisplay;
+	public RuleDisplayComponent RuleDisplay;
+	public StageDisplayComponent StageDisplay;
 
 	// properties
 	private readonly CellComponent[][] Cells = Enumerable.Range(0, GRID_SIZE.x).Select(_ => new CellComponent[GRID_SIZE.y]).ToArray();
@@ -37,6 +38,7 @@ public class EndacopiaModule : ModdedModule {
 	private int[][] Grid;
 
 	protected void Start() {
+		RuleDisplay.UpdateString("ENDACOPIA");
 		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
 			CellComponent cell = Instantiate(CellPrefab);
 			cell.gameObject.SetActive(true);
@@ -142,7 +144,8 @@ public class EndacopiaModule : ModdedModule {
 		if (StageIndex == 4) {
 			Solve();
 			Solved = true;
-			RuleDisplay.text = "SOLVED";
+			RuleDisplay.UpdateString("SOLVED");
+			StageDisplay.SetCompletedStagesCount(4);
 		} else {
 			UpdateDisplay();
 			GenerateGrid();
@@ -212,15 +215,14 @@ public class EndacopiaModule : ModdedModule {
 		string currentRule;
 		switch (Rules[StageIndex][0]) {
 			case 0: currentRule = string.Format("{0}>{1}", VALUE_CHARS[Rules[StageIndex][1]], VALUE_CHARS[Rules[StageIndex][2]]); break;
-			case 1: currentRule = string.Format("{0}<>{1}|{2}>{3}", Rules[StageIndex].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray()); break;
+			case 1: currentRule = string.Format("{0}~{1}|{2}>{3}", Rules[StageIndex].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray()); break;
 			case 2: currentRule = string.Format("{0}{1}", VALUE_CHARS[Rules[StageIndex][1]], Rules[StageIndex][2]); break;
-			case 3: currentRule = string.Format("#{0}+#{1}=#{2}", Rules[StageIndex].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray()); break;
+			case 3: currentRule = string.Format("#{0}+#{1}>#{2}", Rules[StageIndex].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray()); break;
 			default: throw new NotImplementedException();
 		}
 		Log("Stage #{0} rule: {1}", StageIndex + 1, currentRule);
-		// int margin = (8 - currentRule.Length) / 2;
-		// currentRule = currentRule.PadLeft(currentRule.Length + margin, ' ').PadRight(8, ' ');
-		RuleDisplay.text = string.Format("{0}:{1}", StageIndex + 1, currentRule);
+		RuleDisplay.UpdateString(currentRule);
+		StageDisplay.SetCompletedStagesCount(StageIndex);
 	}
 
 	private void GenerateRules() {

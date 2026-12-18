@@ -30,7 +30,6 @@
 			};
 
 			sampler2D _MainTex;
-			float4 _MainTexRegion;
 			fixed4 _MainTexTint;
 			fixed4 _BackgroundColor;
 			fixed4 _BorderColor;
