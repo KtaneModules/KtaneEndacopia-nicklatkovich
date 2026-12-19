@@ -49,6 +49,7 @@ public class EndacopiaModule : ModdedModule {
 			cell.transform.localPosition = new Vector3(position.x * CELLS_OFFSET.x, 0, position.y * CELLS_OFFSET.y);
 			cell.Selectable.Parent = Selectable;
 			cell.Selectable.OnInteract += () => { OnCellPressed(cell); return false; };
+			cell.Selectable.OnInteractEnded += () => { cell.FinishNoise(); };
 			cell.Active = false;
 			Cells[x][y] = cell;
 		}
@@ -87,7 +88,7 @@ public class EndacopiaModule : ModdedModule {
 	private void OnCellPressed(CellComponent cell) {
 		if (Rules == null || Solved) return;
 		if (cell.Value < 0) return;
-		UpdateCell(cell, (cell.Value + 1) % 6);
+		UpdateCell(cell, (cell.Value + 1) % 6, true);
 	}
 
 	private void OnResetButtonPressed() {
@@ -206,9 +207,9 @@ public class EndacopiaModule : ModdedModule {
 		ResetStage();
 	}
 
-	private void UpdateCell(CellComponent cell, int newValue) {
+	private void UpdateCell(CellComponent cell, int newValue, bool startNoise = false) {
 		cell.Active = newValue >= 0;
-		cell.Value = newValue;
+		cell.UpdateValue(newValue, startNoise);
 	}
 
 	private void UpdateDisplay() {
