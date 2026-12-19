@@ -2,7 +2,8 @@
 	Properties {
 		_MainTex ("Texture", 2D) = "white" {}
 		_MainTexTint ("Texture Tint", Color) = (0.012, 0.996, 0.047)
-		_MainTexXorRegion ("Texture XOR Region", Vector) = (0, 0.8, 0.14285714285714285, 0.2)
+		_NoiseSeed ("Noise Seed", float) = 0
+		_NoiseGridSize ("Noise Grid Size", Vector) = (16, 20, 0, 0)
 		_BackgroundColor ("Background Color", Color) = (0.012, 0.0314, 0.008)
 		_BorderColor ("Border Color", Color) = (1, 0, 0, 1)
 		_BorderWidthX ("Border Width X", float) = 0.0625
@@ -32,7 +33,8 @@
 
 			sampler2D _MainTex;
 			fixed4 _MainTexTint;
-			float4 _MainTexXorRegion;
+			float _NoiseSeed;
+			float4 _NoiseGridSize;
 			fixed4 _BackgroundColor;
 			fixed4 _BorderColor;
 			float _BorderWidthX;
@@ -47,17 +49,21 @@
 				o.ouv = v.uv;
 				return o;
 			}
+
+			float hashIntFloatFast(int i, float f) {
+			    float x = float(i) * 12.9898 + f * 78.233;
+			    return frac(sin(x) * 43758.5453);
+			}
 			
 			fixed4 frag (v2f i) : SV_Target {
 				fixed4 col = _BackgroundColor;
 				if (i.ouv.x < _BorderWidthX || 1.0 - i.ouv.x < _BorderWidthX || i.ouv.y < _BorderWidthY || 1.0 - i.ouv.y < _BorderWidthY) {
 					col = _BorderColor;
+				} else if (_NoiseSeed > 0) {
+					int cellIndex = floor(i.ouv.x * _NoiseGridSize.x) * _NoiseGridSize.y + floor(i.ouv.y * _NoiseGridSize.y);
+					return hashIntFloatFast(cellIndex, _NoiseSeed) < 0.5 ? col : _MainTexTint;
 				}
 				fixed4 tex = tex2D(_MainTex, i.uv);
-				fixed4 xorSrc = tex2D(_MainTex, i.ouv * _MainTexXorRegion.zw + _MainTexXorRegion.xy);
-				uint4 texBits = (uint4)(tex * 255.0);
-				uint4 xorBits = (uint4)(xorSrc * 255.0);
-				tex = (fixed4)(texBits ^ xorBits) / 255.0;
 				tex *= _MainTexTint;
 				col = lerp(col, tex, tex.a);
 				return col;

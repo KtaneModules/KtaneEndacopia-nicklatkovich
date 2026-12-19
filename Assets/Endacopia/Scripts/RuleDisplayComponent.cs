@@ -26,9 +26,7 @@ public class RuleDisplayComponent : MonoBehaviour {
 		foreach (KeyValuePair<int, char> it in newValue.Select((c, i) => new KeyValuePair<int, char>(i, c))) {
 			int index = SYMBOLS.IndexOf(it.Value);
 			if (index < 0) throw new System.Exception(string.Format("Failed to render symbol \"{0}\"", it.Value));
-			Debug.Log(index);
 			textureOffsets[it.Key] = new Vector2((float)(index % TEXTURE_MAP_WIDTH) / TEXTURE_MAP_WIDTH, (float)(index / TEXTURE_MAP_WIDTH) / TEXTURE_MAP_HEIGHT);
-			Debug.Log(textureOffsets[it.Key]);
 		}
 		int oldSymbolsCount = Mathf.Min(Symbols.Count, textureOffsets.Length);
 		foreach (RendererComponent symbolToDelete in Symbols.Skip(oldSymbolsCount)) Destroy(symbolToDelete.gameObject);

@@ -22,6 +22,7 @@ GameObject:
   - component: {fileID: 33684712036984302}
   - component: {fileID: 64786145844574042}
   - component: {fileID: 23435980760869022}
+  - component: {fileID: 114469222169738316}
   m_Layer: 0
   m_Name: SolvedStages
   m_TagString: Untagged
@@ -74,6 +75,7 @@ GameObject:
   - component: {fileID: 33629424371674630}
   - component: {fileID: 64355702253562222}
   - component: {fileID: 23912655801019058}
+  - component: {fileID: 114485515358058238}
   m_Layer: 0
   m_Name: Quad
   m_TagString: Untagged
@@ -107,6 +109,7 @@ GameObject:
   - component: {fileID: 4017559066885160}
   - component: {fileID: 33598608322344460}
   - component: {fileID: 23845867142527116}
+  - component: {fileID: 114678917105485752}
   m_Layer: 0
   m_Name: Quad
   m_TagString: Untagged
@@ -174,6 +177,7 @@ GameObject:
   - component: {fileID: 33551505352315522}
   - component: {fileID: 64826155061382098}
   - component: {fileID: 23356747686484492}
+  - component: {fileID: 114383019773870660}
   m_Layer: 0
   m_Name: Quad
   m_TagString: Untagged
@@ -208,6 +212,7 @@ GameObject:
   - component: {fileID: 4747305139796810}
   - component: {fileID: 33534133653036130}
   - component: {fileID: 23555743030769776}
+  - component: {fileID: 114730962263572514}
   m_Layer: 0
   m_Name: Component_PuzzleBackground
   m_TagString: Untagged
@@ -261,6 +266,7 @@ GameObject:
   - component: {fileID: 33831773960665948}
   - component: {fileID: 23649810859364838}
   - component: {fileID: 114539943483661072}
+  - component: {fileID: 114829619429374058}
   m_Layer: 0
   m_Name: Screen
   m_TagString: Untagged
@@ -310,6 +316,7 @@ GameObject:
   - component: {fileID: 4331842972745454}
   - component: {fileID: 33220790725421086}
   - component: {fileID: 23093161107189280}
+  - component: {fileID: 114784945084727532}
   m_Layer: 0
   m_Name: Quad
   m_TagString: Untagged
@@ -328,6 +335,7 @@ GameObject:
   - component: {fileID: 33233205578789844}
   - component: {fileID: 64966262185734328}
   - component: {fileID: 23879942978540652}
+  - component: {fileID: 114406782903526152}
   m_Layer: 0
   m_Name: Quad
   m_TagString: Untagged
@@ -346,6 +354,7 @@ GameObject:
   - component: {fileID: 33324978400847368}
   - component: {fileID: 64768004767767304}
   - component: {fileID: 23909607989945122}
+  - component: {fileID: 114988604040876024}
   m_Layer: 0
   m_Name: TotalStages
   m_TagString: Untagged
@@ -364,6 +373,7 @@ GameObject:
   - component: {fileID: 33267069885767260}
   - component: {fileID: 64987347211365562}
   - component: {fileID: 23325700413514998}
+  - component: {fileID: 114330072490903350}
   m_Layer: 0
   m_Name: Slash
   m_TagString: Untagged
@@ -1251,6 +1261,19 @@ MonoBehaviour:
   m_Script: {fileID: 2144496390, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &114330072490903350
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1957456876173722}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Symbol
 --- !u!114 &114341077296282112
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1264,6 +1287,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Renderer: {fileID: 23356747686484492}
   Selectable: {fileID: 114576873005708962}
+--- !u!114 &114383019773870660
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1485813974151286}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Button
 --- !u!114 &114398599529619166
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1277,6 +1313,45 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   HighlightScale: {x: 1, y: 1, z: 1}
   OutlineAmount: 0
+--- !u!114 &114406782903526152
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1886546611332610}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Border
+--- !u!114 &114469222169738316
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1002778808371142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Symbol
+--- !u!114 &114485515358058238
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1256580842470242}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Button
 --- !u!114 &114502526990110500
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1291,6 +1366,7 @@ MonoBehaviour:
   CellPrefab: {fileID: 114609369262309440, guid: 18903c3670d862841a3e9c2e859b055f,
     type: 2}
   Selectable: {fileID: 114702443931398264}
+  Audio: {fileID: 114089666327659746}
   GridTransform: {fileID: 4128402388003868}
   ResetButton: {fileID: 114219347352195170}
   SubmitButton: {fileID: 114341077296282112}
@@ -1355,6 +1431,19 @@ MonoBehaviour:
   m_Script: {fileID: -381104716, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &114678917105485752
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1264100814728424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Border
 --- !u!114 &114691916970088308
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1407,6 +1496,19 @@ MonoBehaviour:
   SolvedStagesCountRenderer: {fileID: 23435980760869022}
   SlashRenderer: {fileID: 23325700413514998}
   TotalStagesCountRenderer: {fileID: 23909607989945122}
+--- !u!114 &114730962263572514
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1608921187524428}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - KT/Mobile/DiffuseTint
 --- !u!114 &114777834012407716
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -1420,3 +1522,42 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   HighlightScale: {x: 1, y: 1, z: 1}
   OutlineAmount: 0
+--- !u!114 &114784945084727532
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1788056613834366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Grid
+--- !u!114 &114829619429374058
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1775874560667650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Unlit/Texture
+--- !u!114 &114988604040876024
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 100100000}
+  m_GameObject: {fileID: 1896509358111318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1005838349, guid: 45b809be76fd7a3468b6f517bced6f28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShaderNames:
+  - Endacopia/Symbol

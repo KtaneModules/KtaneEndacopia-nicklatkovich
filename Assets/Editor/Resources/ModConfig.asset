@@ -15,7 +15,7 @@ MonoBehaviour:
   title: Endacopia
   author: NickLatkovich
   description: 
-  version: 0.1.0
+  version: 1.0.0
   outputFolder: build
   debugBuild: 0
-  previewImage: {fileID: 0}
+  previewImage: {fileID: 2800000, guid: 8d7d9e9683cd7e64ca0059cf4e743c9d, type: 3}

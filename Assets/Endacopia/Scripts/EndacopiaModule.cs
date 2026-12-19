@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using UnityEngine;
 using wawa.Modules;
@@ -13,6 +14,16 @@ public class EndacopiaModule : ModdedModule {
 	public const float FULL_RESET_TIME = 2f; // 2 seconds
 	public const string VALUE_CHARS = " !^%$*";
 
+	public const string AUDIO_STAGE_RESET = "EndacopiaStageReset";
+	public const string AUDIO_FULL_RESET = "EndacopiaFullReset";
+	public const string AUDIO_CORRECT = "EndacopiaCorrect";
+	public static readonly ReadOnlyCollection<string> AUDIO_CLICKS = Array.AsReadOnly(new string[] {
+		"EndacopiaClick0",
+		"EndacopiaClick1",
+		"EndacopiaClick2",
+		"EndacopiaClick3",
+	});
+
 	public static readonly Vector2Int GRID_SIZE = new Vector2Int(6, 3);
 	public static readonly Vector2 CELLS_OFFSET = new Vector2(17, 21);
 
@@ -21,6 +32,7 @@ public class EndacopiaModule : ModdedModule {
 
 	// self components
 	public KMSelectable Selectable;
+	public KMAudio Audio;
 
 	// children
 	public Transform GridTransform;
@@ -40,6 +52,7 @@ public class EndacopiaModule : ModdedModule {
 	protected void Start() {
 		RuleDisplay.UpdateString("ENDACOPIA");
 		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
+			int index = x * GRID_SIZE.y + y;
 			CellComponent cell = Instantiate(CellPrefab);
 			cell.gameObject.SetActive(true);
 			cell.transform.parent = GridTransform;
@@ -48,7 +61,7 @@ public class EndacopiaModule : ModdedModule {
 			Vector2 position = new Vector2(x + .5f, y + .5f) - new Vector2(GRID_SIZE.x, GRID_SIZE.y) * .5f;
 			cell.transform.localPosition = new Vector3(position.x * CELLS_OFFSET.x, 0, position.y * CELLS_OFFSET.y);
 			cell.Selectable.Parent = Selectable;
-			cell.Selectable.OnInteract += () => { OnCellPressed(cell); return false; };
+			cell.Selectable.OnInteract += () => { OnCellPressed(cell, index); return false; };
 			cell.Selectable.OnInteractEnded += () => { cell.FinishNoise(); };
 			cell.Active = false;
 			Cells[x][y] = cell;
@@ -63,6 +76,7 @@ public class EndacopiaModule : ModdedModule {
 			float resetProgress = heldTime / FULL_RESET_TIME;
 			if (resetProgress >= 1) {
 				OnResetButtonReleased();
+				Audio.PlaySoundAtTransform(AUDIO_FULL_RESET, ResetButton.transform);
 				StageIndex = 0;
 				Log("Full Reset");
 				GenerateRules();
@@ -85,14 +99,16 @@ public class EndacopiaModule : ModdedModule {
 		SubmitButton.Selectable.OnInteract += () => { OnSubmit(); return false; };
 	}
 
-	private void OnCellPressed(CellComponent cell) {
+	private void OnCellPressed(CellComponent cell, int index) {
 		if (Rules == null || Solved) return;
 		if (cell.Value < 0) return;
+		Audio.PlaySoundAtTransform(AUDIO_CLICKS[index % 4], cell.transform);
 		UpdateCell(cell, (cell.Value + 1) % 6, true);
 	}
 
 	private void OnResetButtonPressed() {
 		if (Rules == null || Solved) return;
+		Audio.PlaySoundAtTransform(AUDIO_STAGE_RESET, ResetButton.transform);
 		ResetButtonHeldAt = Time.time;
 		ResetStage();
 	}
@@ -104,6 +120,10 @@ public class EndacopiaModule : ModdedModule {
 
 	private void OnSubmit() {
 		if (Rules == null || Solved) return;
+		Log("Submitted:");
+		for (int y = GRID_SIZE.y - 1; y >= 0; y--) {
+			Log(Enumerable.Range(0, GRID_SIZE.x).Select(x => Cells[x][y].Value).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
+		}
 		int[][] validationGrid = Enumerable.Range(0, GRID_SIZE.x).Select(x => Enumerable.Range(0, GRID_SIZE.y).Select(y => Grid[x][y] < 0 ? -1 : 0).ToArray()).ToArray();
 		for (int stage = 0; stage <= StageIndex; stage++) {
 			switch (Rules[stage][0]) {
@@ -143,11 +163,14 @@ public class EndacopiaModule : ModdedModule {
 		}
 		StageIndex += 1;
 		if (StageIndex == 4) {
+			Log("Solved");
 			Solve();
+			Audio.PlayGameSoundAtTransform(KMSoundOverride.SoundEffect.CorrectChime, transform);
 			Solved = true;
 			RuleDisplay.UpdateString("SOLVED");
 			StageDisplay.SetCompletedStagesCount(4);
 		} else {
+			Audio.PlaySoundAtTransform(AUDIO_CORRECT, SubmitButton.transform);
 			UpdateDisplay();
 			GenerateGrid();
 		}
