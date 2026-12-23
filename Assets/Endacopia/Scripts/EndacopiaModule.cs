@@ -120,10 +120,11 @@ public class EndacopiaModule : ModdedModule {
 
 	private void OnSubmit() {
 		if (Rules == null || Solved) return;
-		Log("Submitted:");
+		List<string> submittedGrid = new List<string>();
 		for (int y = GRID_SIZE.y - 1; y >= 0; y--) {
-			Log(Enumerable.Range(0, GRID_SIZE.x).Select(x => Cells[x][y].Value).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
+			submittedGrid.Add(Enumerable.Range(0, GRID_SIZE.x).Select(x => Cells[x][y].Value).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
 		}
+		Log("Submitted: {0}", submittedGrid.Join(" "));
 		int[][] validationGrid = Enumerable.Range(0, GRID_SIZE.x).Select(x => Enumerable.Range(0, GRID_SIZE.y).Select(y => Grid[x][y] < 0 ? -1 : 0).ToArray()).ToArray();
 		for (int stage = 0; stage <= StageIndex; stage++) {
 			switch (Rules[stage][0]) {
@@ -135,7 +136,7 @@ public class EndacopiaModule : ModdedModule {
 				case 2:
 					int count = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][1]);
 					if (count != Rules[stage][2]) {
-						Log("Expected to have {0} `{1}`, but `{2}` found", Rules[stage][2], VALUE_CHARS[Rules[stage][1]], count);
+						Log("Strike! Expected to have {0} `{1}`, but {2} was found", Rules[stage][2], VALUE_CHARS[Rules[stage][1]], count);
 						Strike();
 						return;
 					}
@@ -146,7 +147,7 @@ public class EndacopiaModule : ModdedModule {
 					int countC = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][3]);
 					if (countA + countB != countC) {
 						object[] args = Rules[stage].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray();
-						Log("Expected to #{0}+#{1}=#{2}, but {3}+{4}={5} is submitted", args.Concat(new object[] { countA, countB, countC }).ToArray());
+						Log("Strike! Expected to #{0}+#{1}=#{2}, but {3}+{4}={5} was submitted", args.Concat(new object[] { countA, countB, countC }).ToArray());
 						Strike();
 						return;
 					}
@@ -156,14 +157,15 @@ public class EndacopiaModule : ModdedModule {
 		}
 		for (int x = 0; x < GRID_SIZE.x; x++) for (int y = 0; y < GRID_SIZE.y; y++) {
 			if (validationGrid[x][y] != 0 && validationGrid[x][y] != Cells[x][y].Value) {
-				Log("Expecting {0} to be `{1}`, but `{2}` is submitted", CoordToString(x, y), VALUE_CHARS[validationGrid[x][y]], VALUE_CHARS[Cells[x][y].Value]);
+				Log("Strike! Expected {0} to be `{1}`, but `{2}` was submitted", CoordToString(x, y), VALUE_CHARS[validationGrid[x][y]], VALUE_CHARS[Cells[x][y].Value]);
 				Strike();
 				return;
 			}
 		}
+		Log("Stage Solved");
 		StageIndex += 1;
 		if (StageIndex == 4) {
-			Log("Solved");
+			Log("Module Solved");
 			Solve();
 			Audio.PlayGameSoundAtTransform(KMSoundOverride.SoundEffect.CorrectChime, transform);
 			Solved = true;
@@ -223,10 +225,11 @@ public class EndacopiaModule : ModdedModule {
 				Grid = null;
 			}
 		}
-		Log("Stage #{0} grid:", StageIndex + 1);
+		List<string> generatedGrid = new List<string>();
 		for (int y = GRID_SIZE.y - 1; y >= 0; y--) {
-			Log(Enumerable.Range(0, GRID_SIZE.x).Select(x => Grid[x][y]).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
+			generatedGrid.Add(Enumerable.Range(0, GRID_SIZE.x).Select(x => Grid[x][y]).Select(v => v < 0 ? '.' : v == 0 ? '_' : VALUE_CHARS[v]).Join(""));
 		}
+		Log("Stage #{0} grid: {1}", StageIndex + 1, generatedGrid.Join(" "));
 		ResetStage();
 	}
 
