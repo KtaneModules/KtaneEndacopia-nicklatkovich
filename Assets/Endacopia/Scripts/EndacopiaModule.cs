@@ -333,16 +333,27 @@ public class EndacopiaModule : ModdedModule {
 						int countC = validationGrid.Sum(row => row.Count(v => v == Rules[stage][3]));
 						int leftSum = countA + countB;
 						int diff = leftSum - countC;
-						int diffAbs = Mathf.Abs(diff);
-						if (diffAbs > freePositions.Count) return false;
+						int[] add = new int[] { 0, 0, 0 };
 						if (diff < 0) {
-							if (Rules[stage][1] == Rules[stage][2] && Rules[stage][1] == strictCountValue) return false;
+							if (Rules[stage][1] == Rules[stage][2]) {
+								if (Rules[stage][1] == strictCountValue) return false;
+								if (diff % 2 == 0) add[0] += -diff / 2;
+								else {
+									if (Rules[stage][3] == strictCountValue) return false;
+									add[0] += (-diff + 1) / 2;
+									add[2] += 1;
+								}
+							} else add[Rules[stage][1] == strictCountValue ? 1 : 0] += -diff;
 						} else if (diff > 0) {
 							if (Rules[stage][3] == strictCountValue) return false;
+							add[2] += diff;
 						}
-						for (int i = 0; i < diffAbs; i++) {
-							Vector2Int pos = freePositions.Dequeue();
-							validationGrid[pos.x][pos.y] = diff < 0 ? Rules[stage][1] : Rules[stage][3];
+						if (add.Sum() > freePositions.Count) return false;
+						for (int symbolIndex = 0; symbolIndex < 3; symbolIndex++) {
+							for (int i = 0; i < add[symbolIndex]; i++) {
+								Vector2Int pos = freePositions.Dequeue();
+								validationGrid[pos.x][pos.y] = Rules[stage][symbolIndex + 1];
+							}
 						}
 						break;
 					}
