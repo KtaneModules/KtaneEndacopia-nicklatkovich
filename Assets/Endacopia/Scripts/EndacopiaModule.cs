@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using wawa.Modules;
 
@@ -26,6 +28,15 @@ public class EndacopiaModule : ModdedModule {
 
 	public static readonly Vector2Int GRID_SIZE = new Vector2Int(6, 3);
 	public static readonly Vector2 CELLS_OFFSET = new Vector2(17, 21);
+
+	public readonly string TwitchHelpMessage = new[] {
+		"\"!{0} reset\" - press reset button.",
+		"\"!{0} full reset\" - hold reset button for 2 seconds.",
+		"\"!{0} submit\" - press submit button.",
+		"\"!{0} A1$\" - set A1 cell to symbol `$`. A-F - columns (left-to-right), 1-3 - rows (top-to-bottom). Symbols: `!^%$*_` (`_` clears the cell). " +
+			"Command is chainable. You can use \"reset \" before or/and \" submit\" after this command. Example: \"!{0} reset B2^ C3% submit\".",
+		"All commands are case-insensitive.",
+	}.Join(" | ");
 
 	// prefabs
 	public CellComponent CellPrefab;
@@ -89,6 +100,59 @@ public class EndacopiaModule : ModdedModule {
 		}
 	}
 
+	protected IEnumerator ProcessTwitchCommand(string command) {
+		if (Solved) yield break;
+		command = command.Trim().ToLower();
+		if (command == "reset") {
+			yield return null;
+			yield return new[] { ResetButton.Selectable };
+			yield break;
+		}
+		if (Regex.IsMatch(command, @"^full +reset$")) {
+			yield return null;
+			yield return ResetButton.Selectable;
+			yield return new WaitForSeconds(2f);
+			yield return ResetButton.Selectable;
+			yield break;
+		}
+		if (command == "submit") {
+			yield return null;
+			yield return new[] { SubmitButton.Selectable };
+			yield break;
+		}
+		Debug.Log(command);
+		Match match = Regex.Match(command, @"^(?<reset>reset +)?(?<actions>(?:[a-f][1-3] *[_!^%$*] +)*[a-f][1-3] *[_!^%$*])(?<submit> +submit)?$");
+		Debug.Log(match.Success);
+		if (match.Success) {
+			bool reset = match.Groups["reset"].Success;
+			bool submit = match.Groups["submit"].Success;
+			KeyValuePair<string, char>[] actions = Regex.Matches(match.Groups["actions"].Value, @"([a-f][1-3]) *([_!^%$*])").Cast<Match>()
+				.Select(m => new KeyValuePair<string, char>(m.Groups[1].Value, m.Groups[2].Value[0])).ToArray();
+			if (actions.Select(a => a.Key).Distinct().Count() != actions.Length) {
+				yield return "sendtochaterror {0}, !{1}: command contains duplicate coordinates";
+				yield break;
+			}
+			CellComponent[] actionCells = actions.Select(p => Cells[p.Key[0] - 'a'][GRID_SIZE.y - (p.Key[1] - '0')]).ToArray();
+			List<KMSelectable> presses = new List<KMSelectable>();
+			if (reset) presses.Add(ResetButton.Selectable);
+			for (int i = 0; i < actions.Length; i++) {
+				CellComponent cell = actionCells[i];
+				if (!cell.Active) {
+					yield return "sendtochaterror {0}, !{1}: cell " + actions[i].Key.ToUpper() + " is inactive";
+					yield break;
+				}
+				int reqValue = VALUE_CHARS.IndexOf(actions[i].Value == '_' ? ' ' : actions[i].Value);
+				if (reqValue < 0) throw new Exception(string.Format("Unknown symbol `{0}`", actions[i].Value));
+				int pressesCount = (reqValue + VALUE_CHARS.Length - cell.Value) % VALUE_CHARS.Length;
+				presses.AddRange(Enumerable.Repeat(cell.Selectable, pressesCount));
+			}
+			if (submit) presses.Add(SubmitButton.Selectable);
+			yield return null;
+			yield return presses.ToArray();
+			yield break;
+		}
+	}
+
 	protected override void OnActivate() {
 		base.OnActivate();
 		GenerateRules();
@@ -136,7 +200,7 @@ public class EndacopiaModule : ModdedModule {
 				case 2:
 					int count = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][1]);
 					if (count != Rules[stage][2]) {
-						Log("Strike! Expected to have {0} `{1}`, but {2} was found", Rules[stage][2], VALUE_CHARS[Rules[stage][1]], count);
+						Log("Strike! Expected to have {0} `{1}`, but {2} was submitted", Rules[stage][2], VALUE_CHARS[Rules[stage][1]], count);
 						Strike();
 						return;
 					}
@@ -147,7 +211,7 @@ public class EndacopiaModule : ModdedModule {
 					int countC = Cells.SelectMany(row => row).Count(c => c.Value == Rules[stage][3]);
 					if (countA + countB != countC) {
 						object[] args = Rules[stage].Skip(1).Select(v => VALUE_CHARS[v] as object).ToArray();
-						Log("Strike! Expected to #{0}+#{1}=#{2}, but {3}+{4}={5} was submitted", args.Concat(new object[] { countA, countB, countC }).ToArray());
+						Log("Strike! Expected: #{0}+#{1}=#{2}. Submitted: {3}+{4}={5}", args.Concat(new object[] { countA, countB, countC }).ToArray());
 						Strike();
 						return;
 					}
