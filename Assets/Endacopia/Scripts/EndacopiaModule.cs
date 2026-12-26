@@ -87,7 +87,7 @@ public class EndacopiaModule : ModdedModule {
 			float resetProgress = heldTime / FULL_RESET_TIME;
 			if (resetProgress >= 1) {
 				OnResetButtonReleased();
-				Audio.PlaySoundAtTransform(AUDIO_FULL_RESET, ResetButton.transform);
+				Audio.PlaySoundAtTransform(AUDIO_FULL_RESET, transform);
 				StageIndex = 0;
 				Log("Full Reset");
 				GenerateRules();
@@ -166,13 +166,13 @@ public class EndacopiaModule : ModdedModule {
 	private void OnCellPressed(CellComponent cell, int index) {
 		if (Rules == null || Solved) return;
 		if (cell.Value < 0) return;
-		Audio.PlaySoundAtTransform(AUDIO_CLICKS[index % 4], cell.transform);
+		Audio.PlaySoundAtTransform(AUDIO_CLICKS[index % 4], transform);
 		UpdateCell(cell, (cell.Value + 1) % 6, true);
 	}
 
 	private void OnResetButtonPressed() {
 		if (Rules == null || Solved) return;
-		Audio.PlaySoundAtTransform(AUDIO_STAGE_RESET, ResetButton.transform);
+		Audio.PlaySoundAtTransform(AUDIO_STAGE_RESET, transform);
 		ResetButtonHeldAt = Time.time;
 		ResetStage();
 	}
@@ -236,7 +236,7 @@ public class EndacopiaModule : ModdedModule {
 			RuleDisplay.UpdateString("SOLVED");
 			StageDisplay.SetCompletedStagesCount(4);
 		} else {
-			Audio.PlaySoundAtTransform(AUDIO_CORRECT, SubmitButton.transform);
+			Audio.PlaySoundAtTransform(AUDIO_CORRECT, transform);
 			UpdateDisplay();
 			GenerateGrid();
 		}

@@ -62,7 +62,7 @@ public class CellComponent : MonoBehaviour {
 	private void UpdateActivity(bool newValue) {
 		_active = newValue;
 		Renderer.gameObject.SetActive(_active);
-		Highlightable.gameObject.SetActive(_active);
+		// Highlightable.gameObject.SetActive(_active);
 	}
 
 	private void UpdateNoise() {
