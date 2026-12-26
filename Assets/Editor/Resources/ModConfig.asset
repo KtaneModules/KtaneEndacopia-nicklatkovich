@@ -14,8 +14,11 @@ MonoBehaviour:
   id: endacopia
   title: Endacopia
   author: NickLatkovich
-  description: 
+  description: "_There's no time to wait a minute behind the stairs \u2014\r the bomb
+    is ticking!\r_\n\r\nChange the symbols in the table according to the rules that
+    are added at each stage.\n\nMade for Secret Santa 3 as a gift to Kilo Bites.\n\nTwitchPlays:
+    supported"
   version: 1.0.0
   outputFolder: build
   debugBuild: 0
-  previewImage: {fileID: 2800000, guid: 8d7d9e9683cd7e64ca0059cf4e743c9d, type: 3}
+  previewImage: {fileID: 2800000, guid: 5290d718b3841374488ce023dd98aed6, type: 3}
