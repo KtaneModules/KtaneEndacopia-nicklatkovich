@@ -3,7 +3,7 @@ KTaNE Module
 
 ## Dependencies
 * Modkit: 382ab00
-* Wawa: ^6.0.2
+* KeepCoding: ^13.0.3
 
 ## Color Theme
 * #030802 (3,8,2) - Grid Background

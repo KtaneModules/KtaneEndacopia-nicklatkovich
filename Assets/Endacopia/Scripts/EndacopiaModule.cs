@@ -4,12 +4,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text.RegularExpressions;
+using KeepCoding;
 using UnityEngine;
-using wawa.Modules;
 
 using Random = UnityEngine.Random;
 
-public class EndacopiaModule : ModdedModule {
+public class EndacopiaModule : ModuleScript {
 	// each stage has unique rule type, so add new types when increasing STAGES or allow duplicates
 	public const int STAGES = 4;
 	public const int VALUES = 5;
@@ -120,9 +120,7 @@ public class EndacopiaModule : ModdedModule {
 			yield return new[] { SubmitButton.Selectable };
 			yield break;
 		}
-		Debug.Log(command);
 		Match match = Regex.Match(command, @"^(?<reset>reset +)?(?<actions>(?:[a-f][1-3] *[_!^%$*] +)*[a-f][1-3] *[_!^%$*])(?<submit> +submit)?$");
-		Debug.Log(match.Success);
 		if (match.Success) {
 			bool reset = match.Groups["reset"].Success;
 			bool submit = match.Groups["submit"].Success;
@@ -153,7 +151,7 @@ public class EndacopiaModule : ModdedModule {
 		}
 	}
 
-	protected override void OnActivate() {
+	public override void OnActivate() {
 		base.OnActivate();
 		GenerateRules();
 		UpdateDisplay();
@@ -278,7 +276,7 @@ public class EndacopiaModule : ModdedModule {
 			}
 			List<Vector2Int> transformedPositions;
 			if (IsSolvable(Grid, out transformedPositions)) {
-				LogLower("Generated in {0} iterations", 400 - it + 1);
+				Debug.Log($"<{Module.Name} #{Id}> Generated in {400 - it + 1} iterations");
 				break;
 			}
 			if (transformedPositions.Count > 0) {

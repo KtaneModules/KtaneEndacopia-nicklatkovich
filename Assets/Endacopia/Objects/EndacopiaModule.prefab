@@ -1363,6 +1363,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d97b8334ba346c843a301e7e2450b36a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _editorRuleSeed: 1
   CellPrefab: {fileID: 114609369262309440, guid: 18903c3670d862841a3e9c2e859b055f,
     type: 2}
   Selectable: {fileID: 114702443931398264}
